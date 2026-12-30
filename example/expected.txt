@@ -1,0 +1,39 @@
+$ python3 betamntd_exact.py example/tree.nwk example/site_A.txt example/site_B.txt
+tips in the null model   40
+species                  A 10, B 13, shared 2
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 1.27213
+null mean                1.93594
+null sd                  0.327107
+standardised (betaNTI)   -2.0293
+note: the root-to-tip distances differ by a relative 1.6e-06; taken as rounding of the branch lengths.
+      Compared with the path lengths of this tree, mean and sd are each off by at most 3.3e-06,
+      and the standardised value lies between -2.0293 and -2.0293.
+
+$ python3 betamntd_exact.py example/tree.nwk example/site_A.txt example/site_B.txt --null independent
+tips in the null model   40
+species                  A 10, B 13, shared 2
+null model               two independent uniform samples of these sizes
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 1.27213
+null mean                1.68334
+null sd                  0.396223
+standardised (betaNTI)   -1.0378
+note: the root-to-tip distances differ by a relative 1.6e-06; taken as rounding of the branch lengths.
+      Compared with the path lengths of this tree, mean and sd are each off by at most 4e-06,
+      and the standardised value lies between -1.0378 and -1.0378.
+
+$ python3 betamntd_exact.py example/tree.nwk example/site_A_abundance.txt example/site_B_abundance.txt
+tips in the null model   40
+species                  A 10, B 13, shared 2
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, weighted by relative abundance
+observed                 1.22656
+null mean                2.06337
+null sd                  0.419108
+standardised (betaNTI)   -1.9967
+note: the root-to-tip distances differ by a relative 1.6e-06; taken as rounding of the branch lengths.
+      Compared with the path lengths of this tree, mean and sd are each off by at most 3.5e-06,
+      and the standardised value lies between -1.9967 and -1.9966.
+

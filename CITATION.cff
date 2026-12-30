@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or its formulas, please cite it as below."
+title: "Exact null mean and standard deviation of the between-community mean nearest taxon distance (betaMNTD) on ultrametric trees"
+type: software
+authors:
+  - name: "dIHlHIb"
+version: 1.0.0
+date-released: 2026-12-30
+license: MIT  # programs; the text (README.md, PROOF.md) is CC BY 4.0, see LICENSE
+abstract: >-
+  Formulas, proofs and a Python program for the exact null mean and standard
+  deviation of betaMNTD under shuffling of the tip names, and for two
+  independent uniform samples, on ultrametric trees. Written with an AI system
+  (Claude); no human expert has reviewed it.
+keywords:
+  - community phylogenetics
+  - betaNTI
+  - betaMNTD
+  - null model
+  - ultrametric tree

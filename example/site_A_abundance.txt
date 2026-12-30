@@ -1,0 +1,10 @@
+species_03	1
+species_05	9
+species_07	9
+species_08	1
+species_10	19
+species_19	15
+species_29	5
+species_32	17
+species_34	4
+species_35	22
