@@ -69,7 +69,7 @@ A term whose prefactor is empty (for instance F²−F₂ when |U| ≤ 1) is omit
 
 ## 3. Two independent samples
 
-Now A and B are independent, uniform among the tip sets of size a and b; the overlap is random. Let
+For this section assume n ≥ 2 and 1 ≤ a,b ≤ n. In the separate case n = a = b = 1 all distances and moments vanish. Now A and B are independent, uniform among the tip sets of size a and b; the overlap is random. Let
 
   Y = ½ [ (1/a) Σ_{x∈A} D(x,B) + (1/b) Σ_{y∈B} D(y,A) ], S_A = Σ_{x∈A} D(x,B), S_B = Σ_{y∈B} D(y,A).
 
@@ -83,7 +83,7 @@ Write μ(N,k) = C(n−N,k)/C(n,k), the probability that a random k-set misses N 
 
 The formulas for S_B follow by exchanging a and b. Hence E Y = ½(E S_A/a + E S_B/b) and Var Y = ¼( E S_A²/a² + E S_B²/b² + 2 E S_AS_B/(ab) ) − (E Y)².
 
-For the averaged CDNT of PhyloMeasures, Z = (S_A+S_B)/(a+b): E Z = (E S_A + E S_B)/(a+b) and Var Z = (E S_A² + E S_B² + 2 E S_AS_B)/(a+b)² − (E Z)². Z and Y agree for all samples only when a = b; use the formula that matches the statistic you compute. In the program Z is `pooled` and Y is `halves`.
+For the averaged CDNT of PhyloMeasures, Z = (S_A+S_B)/(a+b): E Z = (E S_A + E S_B)/(a+b) and Var Z = (E S_A² + E S_B² + 2 E S_AS_B)/(a+b)² − (E Z)². In fact Z − Y = (a−b)(S_A/a − S_B/b)/(2(a+b)). Equal sizes or equal directional means give agreement. Otherwise use the formula that matches the statistic you compute. In the program Z is `pooled` and Y is `halves`.
 
 *Proof.* By Lemma 1, S_A = 2 Σ_v ℓ_v |A∩v| 1[B∩v=∅]; tips in A∩B contribute 0 automatically. The first two lines use the independence of A and B and the moments of |A∩v||A∩w|. For the cross term, S_AS_B = 4 ΣΣ ℓ_vℓ_w · |A∩v| 1[A∩w=∅] · |B∩w| 1[B∩v=∅]. If v ⊆ w the A-factor vanishes, and if w ⊆ v the B-factor does. For disjoint v, w the two factors are independent, and the number of a-sets missing w, weighted by |A∩v|, is N_v C(n−N_w−1,a−1): choose a tip of v, then a−1 more tips outside w. ∎
 
@@ -100,6 +100,16 @@ Then
 *Proof.* D(x,B) = Σ_t Δt 1[B ∩ K_x(t) = ∅]. In S_AS_B the term for x ∈ A, y ∈ B with radii t, u requires y ∉ K_x(t) and x ∉ K_y(u), that is t, u < d(x,y), and then x ∈ A, A∩K_y(u)=∅ and y ∈ B, B∩K_x(t)=∅. These are independent events, with probabilities C(n−1−|K_y(u)|,a−1)/C(n,a) and C(n−1−|K_x(t)|,b−1)/C(n,b). The last line uses that A is independent of B. ∎
 
 The cross term takes O(n²) operations per pair (a,b) once the tables Φ_a and Φ_b exist. The only quantity that needs unions of two balls is E[(Σ_x D(x,B))²], a single number for each richness b. We have no fast exact algorithm for it. For **tip shuffling** (fixed overlap) on a general tree the cross term does not factorise in this way, and we have no practical exact algorithm.
+
+### Implementation of the strict cutoff
+
+For the opposite-side count in Theorem 1 let e = s+t be the number of further A tips outside both clades. Write r = b−s−1. The implementation sums
+
+  C(o,e) C(e,s) C(N−1,a−1−e) C(n−1−N−e,r)
+
+over e, then divides by C(n−2,a−1) C(a−1,s) C(n−1−a,r). This counts the same placements by choosing the A tips first. For fixed N and e the first factor alone depends on M. The program caches its sum weighted by the disjoint clade products and both clade sizes. Counts for successive e use C(o,e+1) = C(o,e)(o−e)/(e+1).
+
+For observation x, formula mean m and variance v, the retained rule suppresses the score when 10¹¹v ≤ m². In the remaining cases v > 0. The score has the sign of x−m, and its squared magnitude is (x−m)²/v. Comparing (x−m)² with 4v over the rationals gives the strict cut, including equality. This calculation assumes the same weights and null model for the observation and moments. Lemma 2 still governs the interpretation on an unequal-depth tree.
 
 ## 4. Two examples by hand
 
@@ -120,10 +130,10 @@ Mean 312/24 = 13, mean square 4608/24 = 192, variance 23; so E X = 13/8 and Var 
 
 Tsirogiannis, Sandel and Kalvisa (WABI 2014) treat the mean nearest taxon distance *within one* sample. Part of Theorem 1 is this result with a shifted sample size. If M(r) is their mean for r tips, then m(k) = M(k+1), so E X = ½[F·M(b+1) + G·M(a+1)] is not new. q(k) is (k+1) times the nested part of their second moment for k+1 tips, and the disjoint part of c(k) is (k+2)/(k+1) times its disjoint part for k+2 tips. Grouping branches by clade size, used in the program, is also theirs. Not found in the one-sample source code: the nested part of c(k), the cross term χ for a fixed overlap, the abundance weights, and the cross term of Theorem 2.
 
-The one-sided terms of Theorem 2 are the same quantities again: because C(n−N,b)/C(n,b) = (1−b/n)·C(n−N,b)/C(n−1,b),
+For b = n the target contains every tip, so E S_A = E S_A² = 0. For b < n the one-sided terms of Theorem 2 follow from C(n−N,b)/C(n,b) = (1−b/n)·C(n−N,b)/C(n−1,b),
 
   E S_A = a(1−b/n) m(b), E S_A² = a(1−b/n) q(b) + a(a−1)(n−b)(n−b−1)/(n(n−1)) · c(b)
 
-(the last term is 0 for b ≥ n−1). So E Y and E Z are not new either, and in the variance only the nested part of c(b) and the cross term E S_AS_B go beyond the one-sample formulas.
+(omit the last term for b = n−1, when its coefficient vanishes and c(b) is undefined). So E Y and E Z are not new either, and in the variance only the nested part of c(b) and the cross term E S_AS_B go beyond the one-sample formulas.
 
 The comparison was made with the source code of their package PhyloMeasures 2.1 (`Mean_nearest_taxon_distance_impl.h`), not with the paper, whose full text we could not read. If the paper contains a two-sample variance, Theorems 1 and 2 are not new. The relations are tested in `checks/second.py`.

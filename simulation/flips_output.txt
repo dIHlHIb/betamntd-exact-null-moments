@@ -1,4 +1,4 @@
-n=400 samples=20 trees=12 runs=4 R=999; pairs 2280; time exact 1.23s, one 999-shuffle run 5.61s (all trees)
+n=400 samples=20 trees=12 runs=4 R=999; pairs 2280; time exact 12.51s, one 999-shuffle run 27.60s (all trees)
 per tree: mean and mean square of (shuffled X - exact mean)/exact sd (should be 0, 1): (-0.001,1.001) (0.004,1.009) (0.004,1.007) (0.002,1.013) (0.001,1.004) (-0.004,0.990) (0.003,0.996) (-0.005,0.996) (0.004,0.998) (-0.004,0.975) (-0.002,0.994) (-0.002,1.002)
 z quantiles 5/25/50/75/95: [-1.2  -0.49  0.14  1.07  3.68]  calls -/0/+ (%): [0.5, 87.5, 12.1]
 null skewness, kurtosis, median over pairs: 0.85 3.92

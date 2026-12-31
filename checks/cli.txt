@@ -1,0 +1,41 @@
+((a:1,b:1):1,c:2.00000001);
+tips in the null model   3
+species                  A 1, B 1, shared 0
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 2
+null mean                3.33333
+null sd                  0.942809
+standardised (betaNTI)   -1.4142
+note: the root-to-tip distances differ by a relative 5e-09; taken as rounding of the branch lengths.
+      Approximate branch-rounding bound for mean and sd is 1e-08,
+      with approximate score limits (positive true sd) -1.4142 and -1.4142.
+((a:0.999999,b:0.999999):0.000001,c:1);
+tips in the null model   3
+species                  A 1, B 1, shared 0
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 2
+null mean                2
+null sd                  9.42809e-07
+standardised (betaNTI)   unresolved (zero or numerically small variance)
+((a:1,b:1):1,(c:1,d:1):1,(e:1,f:1):1);
+tips in the null model   6
+species                  A 1, B 1, shared 0
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 2
+null mean                3.6
+null sd                  0.8
+standardised (betaNTI)   -2.0000
+strict formula call      -2 <= z <= 2
+((a:1,b:1):1,(c:1.000000000000000001,d:1.000000000000000001):0.999999999999999999,(e:1,f:1):1);
+tips in the null model   6
+species                  A 1, B 1, shared 0
+null model               tip names shuffled over all these tips
+statistic                betaMNTD, mean over all a+b nearest distances
+observed                 2
+null mean                3.6
+null sd                  0.8
+standardised (betaNTI)   -2.0000
+strict formula call      z < -2

@@ -4,8 +4,7 @@ title: "Exact null mean and standard deviation of the between-community mean nea
 type: software
 authors:
   - name: "dIHlHIb"
-version: 1.0.0
-date-released: 2026-12-30
+version: 1.0.1
 license: MIT  # programs; the text (README.md, PROOF.md) is CC BY 4.0, see LICENSE
 abstract: >-
   Formulas, proofs and a Python program for the exact null mean and standard

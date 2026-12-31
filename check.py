@@ -14,7 +14,7 @@ for line in open('SHA256SUMS', encoding='utf-8'):
     if got != want: print('differs or missing:', name); bad.append(name)
 print(count, 'files read')
 
-jobs = [(c, start(*c)) for c in (['checks/exact.py', '3', '6', '7'], ['checks/second.py', '5', '6', '4'], ['checks/fast.py'], ['example/shuffle_runs.py'])]
+jobs = [(c, start(*c)) for c in (['checks/exact.py', '3', '6', '7'], ['checks/second.py', '5', '6', '4'], ['checks/fast.py'], ['checks/cli.py'], ['example/shuffle_runs.py'])]
 for c, job in jobs:
     out = job.communicate()[0]; print('\n== ' + ' '.join(c) + '\n' + out.rstrip())
     if job.returncode: bad.append(c[0])
@@ -25,7 +25,13 @@ out = ''
 for args in (plain, plain + ['--null', 'independent'], weighted):
     out += '$ python3 betamntd_exact.py ' + ' '.join(args) + '\n' + start('betamntd_exact.py', *args).communicate()[0] + '\n'
 if '--write' in sys.argv: open('example/expected.txt', 'w', encoding='utf-8').write(out)
-if out == open('example/expected.txt', encoding='utf-8').read(): print('the three example commands give the recorded output')
+# Keep the original numerical reference. Only the two labels changed in 1.0.1.
+expected = open('example/expected.txt', encoding='utf-8').read()
+expected = expected.replace('Compared with the path lengths of this tree, mean and sd are each off by at most',
+                            'Approximate branch-rounding bound for mean and sd is')
+expected = expected.replace('and the standardised value lies between',
+                            'with approximate score limits (positive true sd)')
+if out == expected: print('the three example commands agree with the reference using current labels')
 else: print(out + 'differs from the recorded output'); bad.append('example')
 
 print('\nLean file: not checked here (optional, see README.md)')

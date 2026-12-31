@@ -8,10 +8,10 @@ The mean nearest taxon distance between two communities (βMNTD) is usually comp
 
 | | |
 |---|---|
-| **Trees** | Rooted **ultrametric** trees only: all tips equally far from the root, as in dated trees. Polytomies and zero-length branches are allowed. Trees inferred from 16S sequences are usually not ultrametric; there the formulas are wrong and the program refuses. |
+| **Trees** | Rooted **ultrametric** trees only: all tips equally far from the root, as in dated trees. Polytomies and zero-length branches are allowed. Trees inferred from 16S sequences are usually not ultrametric; the formulas can then fail. The program checks the selected pool and accepts small depth differences as described below. |
 | **Null model `shuffle`** (default) | The species names are shuffled over **all** tips of the tree, or of a pool that you give. Abundances and the number of shared species stay fixed. Theorem 1. |
 | **Null model `independent`** | Two independent uniform random samples of tips with the two observed richnesses; the overlap is random. Presence/absence only. Theorem 2. |
-| **Statistic** | Weighted by relative abundance; or unweighted as the mean over all a+b nearest distances (`pooled`, the averaged CDNT of the R package PhyloMeasures); or unweighted as the mean of the two one-sided means (`halves`). For a ≠ b the last two differ. Shared species count with distance 0. |
+| **Statistic** | Weighted by relative abundance; or unweighted as the mean over all a+b nearest distances (`pooled`, the averaged CDNT of the R package PhyloMeasures); or unweighted as the mean of the two one-sided means (`halves`). For a ≠ b the last two can differ. Shared species count with distance 0. |
 | **Not covered** | Shuffling within bins or groups, and null models with fixed row and column sums. The default pipeline of iCAMP shuffles within bins and uses a different statistic, so it does not benefit. |
 
 PROOF.md also has a formula for the independent model on any tree or finite metric (Theorem 3). It leaves one number per richness for which we have no fast algorithm, and it is not in the program.
@@ -51,8 +51,8 @@ null mean                1.93594
 null sd                  0.327107
 standardised (betaNTI)   -2.0293
 note: the root-to-tip distances differ by a relative 1.6e-06; taken as rounding of the branch lengths.
-      Compared with the path lengths of this tree, mean and sd are each off by at most 3.3e-06,
-      and the standardised value lies between -2.0293 and -2.0293.
+      Approximate branch-rounding bound for mean and sd is 3.3e-06,
+      with approximate score limits (positive true sd) -2.0293 and -2.0293.
 ```
 
 The example is invented and was chosen to lie close to −2. `python3 example/shuffle_runs.py` repeats it with 20 runs of 999 shuffles: 12 runs give a value below −2 and 8 a value above.
@@ -67,22 +67,32 @@ The example is invented and was chosen to lie close to −2. `python3 example/sh
 From Python, for many pairs on one tree:
 
 ```python
-from betamntd_exact import read_newick, NullMoments, standardise
+from betamntd_exact import read_newick, NullMoments, standardise, decision
 null = NullMoments(read_newick(open('tree.nwk').read()))
 p = {'species_01': 0.7, 'species_02': 0.3}          # relative abundances, one dictionary per community
 q = {'species_02': 0.5, 'species_05': 0.5}
 r = null.shuffle(p, q)                              # r.mean, r.sd
-z, low, high = standardise(null.observed(p, q), r)  # low, high: effect of rounded branch lengths; None if r.sd is 0
+x = null.observed(p, q)
+call = decision(x, r)                             # -1, 0, +1 or None
+score = standardise(x, r)
+if score is not None:
+    z, low, high = score  # approximate sensitivity limits assuming positive true SD
 ```
 
-In one measurement, the first pair on a random tree with 8,000 tips (100 and 150 species) took about half a second, and the next pair with the same richnesses 5 milliseconds.
+### Strict decisions at ±2
+
+Pass the observation and result straight to `decision` or `standardise`. Both withhold a score if 10¹¹ times the variance is at most the squared mean. Otherwise the call is −1 for z < −2, +1 for z > 2 and 0 for everything in between, including equality. The comparison uses the sign of the deviation and its **exact square** against four times the variance. It never needs a rounded standard deviation. The command line prints the decision separately when the four-place score looks like ±2.0000.
+
+The file readers retain decimal branch lengths and abundances as fractions. The CLI normalizes abundances by their exact sum. In Python, floats supplied directly count as their stored binary values. Use `Fraction` or `Decimal` for other exact ratios, and `presence_weights` for the unweighted conventions. A common scale converts the tree edges to integers. All path sums, clade tables, binomial counts and moment calculations use integers or fractions. These numbers can grow large. The recorded 2,280-pair simulation spent about 13 seconds on observations and analytic scores in one run on a shared machine. Cost varies with tree shape, richness and denominator sizes.
+
+The observation and the mean, variance and bound in the four-field result are float subclasses. Their `.ratio` attribute holds the underlying fraction. Casting to float, doing floating-point arithmetic or saving only the display discards this information. The SD and sensitivity limits are approximate. The displayed variance can underflow to zero or overflow to infinity even when a score is available. The returned floating score preserves the exact comparison with ±2 by using the adjacent float if necessary. Recheck earlier decisions close to these cuts, the variance threshold, and pools with a long common stem.
 
 ### Rounded branch lengths
 
-Tree files often have rounded branch lengths, so the tips are not exactly equally far from the root. Let Δ be the largest difference of the root-to-tip distances.
+With unequal depths the exact comparison uses the observed tree paths and the formula moments for D′ (Lemma 2). The null moments for true nearest paths can differ. The strict call in this case describes the formula and can change with branch rounding. Let Δ be the spread of tip depths in the selected pool. Measure height from the last common ancestor of those tips.
 
 - Δ up to 10⁻⁹ of the tree height: treated as exact.
-- Δ up to 10⁻³ of the tree height (the default of `--tol`): accepted, with a note. Mean and standard deviation are then each within Δ of the values for the path lengths in the file (Lemma 2 in PROOF.md), and the program prints the resulting range of βNTI.
+- Δ up to 10⁻³ of the tree height (the default of `--tol`): accepted, with a note. In exact arithmetic, mean and standard deviation each differ by at most Δ from the values for the paths in the file (Lemma 2 in PROOF.md). Displayed limits assume a positive true SD, omit arithmetic error and can round inward.
 - Larger: refused, with a message that gives the difference. Raise `--tol` only if you know that rounding is the cause. Making a tree ultrametric by force changes the statistic.
 
 ## Checks
@@ -91,7 +101,7 @@ Tree files often have rounded branch lengths, so the tips are not exactly equall
 python3 check.py
 ```
 
-takes less than a minute, needs Python only, and ends with `PASS` or `FAIL`. All comparisons marked "exact" are between fractions, with full enumeration of all arrangements on trees with up to 6 tips.
+needs Python only and ends with `PASS` or `FAIL`. The original three-command transcript is a numerical reference with historical labels. The check updates only those two labels in memory. See `checks/cli.txt` for current messages on four small trees, including exact equality and a strict crossing with the same displayed score. All comparisons marked "exact" are between fractions, with full enumeration of all arrangements on trees with up to 6 tips.
 
 | check | cases | disagreements |
 |---|---|---|
@@ -102,7 +112,7 @@ takes less than a minute, needs Python only, and ends with `PASS` or `FAIL`. All
 | Lemma 2, error bound for trees that are not ultrametric, exact | 1,338 | 0 |
 | second program, also written by an AI system, from the statements in PROOF.md: Theorem 1 / 2 / 3 | 640 / 360 / 540 | 0 |
 | relation to the one-sample formulas (PROOF.md, Section 5) | 60 | 0 |
-| the program (floating point) against fractions, up to 40 tips | 248 + 288 | largest error below 10⁻¹² (mean: relative to the mean; variance: relative to the squared mean) |
+| the reported values against fractions, up to 40 tips | 248 + 288 | largest error below 10⁻¹² (mean: relative to the mean; variance: relative to the squared mean) |
 | the program against 20,000 random shuffles, 60 tips | 3 settings | within 5 standard errors |
 
 The Theorem 1 formula, used on trees that are not ultrametric, was wrong in 411 of 411 cases.
@@ -130,7 +140,7 @@ We make no claim of priority.
 
 1. Ultrametric trees only (see above).
 2. Exact moments are not an exact p-value. The null distribution was clearly skewed in the simulation (median skewness 0.85), so |βNTI| > 2 is not a 5 % test.
-3. The variance is a difference of a second moment and a squared mean. If it is tiny relative to the squared mean, digits are lost (on trees with 200 tips the variance itself was right to about 10 digits); below 10⁻¹¹ the program reports the standardised value as undefined.
+3. The program retains the 10⁻¹¹ variance screen for comparability. A zero SD makes the score undefined. Small positive variances can also trigger the screen. The exact comparison eliminates numerical cancellation in the variance calculation.
 4. No real data set was analysed.
 
 ## Files

@@ -1,10 +1,10 @@
-"""betamntd_exact.py (floating point) against exact fractions, random shuffles and brute force; rounded trees; messages.
+"""betamntd_exact.py (reported numbers) against exact fractions, random shuffles and brute force; rounded trees; messages.
 Standard library only.  usage: python3 checks/fast.py"""
 import math, os, random, sys
 from fractions import Fraction as Fr
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [here, os.path.dirname(here)]
 from exact import Ultra, moments, independent_moments
-from betamntd_exact import NullMoments, read_newick, standardise, presence_weights
+from betamntd_exact import NullMoments, read_newick, standardise, presence_weights, decision, Result
 rng = random.Random(3); fails = []
 def check(ok, text):
     print(('ok    ' if ok else 'FAIL  ') + text)
@@ -86,4 +86,49 @@ for bad, part in (('((p:1,q:1):1,r:2)', 'semicolon'), ('((p:1,q:1):1,r:2;', 'par
 M2 = NullMoments(read_newick('((p:1,q:1):1,r:2);'))
 check(refuses('not in the tree', lambda: M2.shuffle({'p': 1}, {'zebra': 1})), 'a species that is not in the tree is refused')
 check(standardise(0.0, M2.shuffle({'p': 1}, {'p': 1})) is None, 'identical samples: the standardised value is undefined, no division by zero')
+
+# A shared stem must affect neither tip distances nor the pool tolerance.
+stem = '(((a:1,b:1):1,c:2):36028797018963968,(d:2,e:2):36028797018963968);'
+M = NullMoments(read_newick(stem), 'abc')
+p, q = {'a': 1}, {'b': 1}
+r = M.shuffle(p, q)
+check(M.height == 2 and M.observed(p, q) == 2 and
+      math.isclose(standardise(2, r)[0], -math.sqrt(2)), 'large common stem')
+check(refuses('--tol', g(stem.replace('c:2', 'c:3'), pool='abc')), 'unequal depths under common stem')
+M = NullMoments(read_newick('((a:0.999999,b:0.999999):0.000001,c:1);'))
+r = M.shuffle(p, q)
+check(r.var > 0 and standardise(M.observed(p, q), r) is None, 'small positive variance withheld')
+M = NullMoments(read_newick('(a:1,b:1,c:1);'))
+check(all(M.observed(*presence_weights('a', 'bc', k)) == 2 for k in ('pooled', 'halves')),
+      'unequal sizes can agree')
+check(M.independent(3, 3).mean == M.independent(3, 3).var == 0, 'two full samples')
+# Six equal-depth tips, two legs split into four half-ulp additions.
+# Change one pair height in both directions and include equality.
+from decimal import Decimal
+for e in (-1, 0, 1):
+    h, H = 9/8 + 2**-51, 1259/1024
+    t = h + e*2**-52
+    legs = ','.join('(((('+x+':1'+('):'+str(Decimal(1/32 + 2**-53)))*4 for x in 'ab')
+    tree = (f'((c:{Decimal(t)},d:{Decimal(t)}):{Decimal(H-t)},'
+            f'(e:{Decimal(h)},f:{Decimal(h)}):{Decimal(H-h)},({legs}):{Decimal(H-h)});')
+    M = NullMoments(read_newick(tree))
+    r, x = M.shuffle(p,q), M.observed(p,q)
+    z = standardise(x,r)[0]
+    check(not M.spread and x == 2*h and decision(x,r) == (-1 if e > 0 else 0)
+          and (z < -2) - (z > -2) == e, f'six-tip strict cut, perturbation {e}')
+
+for sign in (-1, 1):
+    r = Result(3, 1, 1, 0)
+    for e in (-1, 0, 1):
+        x = 3 + sign*(2 + Fr(e, 2**90))
+        z = sign*standardise(x,r)[0]
+        check((z > 2) - (z < 2) == e and decision(x,r) == (sign if e > 0 else 0),
+              f'below float resolution, sign {sign}, perturbation {e}')
+for e in (-1, 0, 1):
+    r = Result(1, 0., Fr(1,10**11)+Fr(e,10**40), 0)
+    check((standardise(1,r) is None) == (e <= 0), f'variance cutoff, perturbation {e}')
+for k in (-400,-250,250,400):
+    M = NullMoments(read_newick(f'((a:1e{k},b:1e{k}):1e{k},c:2e{k});'))
+    check(math.isclose(standardise(M.observed(p,q), M.shuffle(p,q))[0], -math.sqrt(2)),
+          f'underflow or overflow of displayed variance at 10^{k}')
 sys.exit(1 if fails else 0)

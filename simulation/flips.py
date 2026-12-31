@@ -3,7 +3,7 @@ Simulated ultrametric trees and habitat-filtered communities. NEEDS NUMPY (for t
 usage: python3 simulation/flips.py [n] [samples] [runs] [trees]      recorded output: 400 20 4 12"""
 import os, sys, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from betamntd_exact import NullMoments, Tree
+from betamntd_exact import NullMoments, Tree, standardise
 # some macOS builds of numpy raise spurious floating-point flags in matrix products; finiteness is asserted instead
 np.seterr(divide='ignore', over='ignore', invalid='ignore')
 
@@ -53,8 +53,17 @@ for t in range(trees):
         Q = np.stack([d[:, tip[m]].min(1)[tip] for m in mem]); X = P @ Q.T; return ((X + X.T) / 2)[iu]
     obs = stat(np.arange(n))
     t0 = time.perf_counter(); M = NullMoments(Tree(par, [float(x) for x in ln], {str(i): i for i in range(n)}))
-    W = [{str(i): float(P[j, i]) for i in mem[j]} for j in range(S)]; mv = np.array([M.shuffle(W[i], W[j])[::2] for i, j in zip(*iu)]); te += time.perf_counter() - t0
-    z = (obs - mv[:, 0]) / np.sqrt(mv[:, 1]); t0 = time.perf_counter()
+    W = [{str(i): float(P[j, i]) for i in mem[j]} for j in range(S)]
+    moments = [M.shuffle(W[i], W[j]) for i, j in zip(*iu)]
+    mv = np.array([r[::2] for r in moments])
+    # Use the same exact strict-cut comparison as the library. The Monte
+    # Carlo estimates below still use sampled distances in floating point.
+    scores = [standardise(M.observed(W[i], W[j]), r) for (i,j),r in zip(zip(*iu), moments)]
+    if any(score is None for score in scores):
+        raise ValueError('a pair has an unresolved score')
+    z = np.array([score[0] for score in scores])
+    te += time.perf_counter() - t0
+    t0 = time.perf_counter()
     X = np.stack([stat(rng.permutation(n)) for _ in range(R * runs)]); ts += (time.perf_counter() - t0) / runs
     assert np.isfinite(X).all()
     c = (X - mv[:, 0]) / np.sqrt(mv[:, 1]); share.append((c.mean(), (c ** 2).mean()))
